@@ -2,7 +2,7 @@
    index.html already loads this file; do not add another script tag. */
 (() => {
   const $ = id => document.getElementById(id);
-  if (!$("home") || $("pl5-history-card")) return;
+  if (!$("home")) return;
 
   const style = document.createElement("style");
   style.textContent = `
