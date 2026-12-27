@@ -9,10 +9,18 @@
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#122139,#0d1726 450px);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 13px calc(26px + env(safe-area-inset-bottom))}
 main{max-width:760px;margin:auto}header{padding:20px 4px 12px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted,.note{color:var(--muted)}.note{font-size:12px;line-height:1.65}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:11px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{background:#101d30;border:1px solid var(--line);border-radius:12px;padding:10px}.metric b{display:block;font-size:20px;margin-top:3px}.metric small{color:var(--muted)}button,select,input{font:inherit;border-radius:10px;border:1px solid var(--line);padding:10px;background:#101d30;color:var(--text)}button{background:var(--teal);border:0;font-weight:650}.secondary{background:#31445d}.tabs{display:flex;gap:7px;overflow-x:auto;position:sticky;top:0;background:#101b2cf2;padding:7px 0;z-index:3}.tab{white-space:nowrap;font-size:13px;padding:9px 11px}.tab.active{background:#21928c}.page{display:none}.page.active{display:block}.pos{padding:12px 0;border-top:1px solid var(--line)}.pos:first-child{border:0}.balls{display:flex;gap:6px;margin:9px 0}.ball{flex:1;min-width:0;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#176d72;font-weight:800;font-size:18px}.sub{font-size:12px;color:var(--muted);line-height:1.6}label{display:block;color:var(--muted);font-size:12px;flex:1;min-width:100px}label select{display:block;width:100%;margin-top:5px}.controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}.bar{height:6px;background:#34465e;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#26a99e}.status{font-size:12px;color:#8ce0d3}.err{color:#f0a19a}input[type=file]{width:100%}#pl5-history-card .history-scroll{width:100%;max-height:520px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:1px solid var(--line);border-radius:11px}#pl5-history-card table{border-collapse:collapse;width:100%;min-width:350px;table-layout:fixed;font-variant-numeric:tabular-nums}#pl5-history-card th{position:sticky;top:0;z-index:2;background:#e8efe2;color:#40543b;font-size:12px;font-weight:750;padding:9px 3px;border:1px solid #b9c9ad;text-align:center}#pl5-history-card td{height:43px;text-align:center;border:1px solid #b9c9ad;background:#fff;color:#a87943;font:700 23px Georgia,serif}#pl5-history-card th.meta,#pl5-history-card td.meta{width:82px;font:11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--muted);background:var(--panel);overflow:hidden}#pl5-history-card th.last,#pl5-history-card td.last{background:#fff18a;color:#222;font-weight:850}
 </style></head><body><main>
-<header><h1>排列五·智能分析</h1><div class="muted" style="font-size:12px">V15.3 · 五位8码推荐 · 150期训练优选 · 样本外回测 · 最近50期矩阵</div></header>
+<header><h1>排列五·智能分析</h1><div class="muted" style="font-size:12px">V15.4 · 五位8码推荐 · 锁定预测 · 自动验码 · 最近50期矩阵</div></header>
 <section class="card"><div class="row"><div><b>数据中心</b><div id="status" class="status">请导入真实历史 CSV</div></div><button id="sync">检查数据源</button></div><div class="grid" style="margin-top:12px"><div class="metric"><small>已载入期数</small><b id="total">0</b></div><div class="metric"><small>数据最新期号</small><b id="latest">—</b></div></div></section>
 <nav class="tabs"><button class="tab active" data-page="home">首页选码</button><button class="tab" data-page="stats">统计</button><button class="tab" data-page="pairs">两位组合</button><button class="tab" data-page="four">四位组合</button><button class="tab" data-page="back">回测</button><button class="tab" data-page="data">数据管理</button></nav>
-<section id="home" class="page active"><div class="card"><div class="row"><h2>五个位置 · 8码参考推荐</h2><span class="sub">150期频率排序 · 非中奖保证</span></div><div class="controls"><label>统计窗口<select id="window"><option>50</option><option>100</option><option selected>150</option><option>200</option><option>300</option><option>500</option><option>1000</option></select></label><label>选码数<select id="k"><option>6</option><option>7</option><option selected>8</option></select></label><button id="calc">重新分析</button></div><div id="recommend" class="sub" style="margin-top:10px">请先导入历史开奖数据。</div><p class="note">万、千、百、十、个位分别独立统计；默认最近150期，按出现次数降序取8码，并列时小数字优先。8码单位置理论覆盖率80%，不是整注中奖概率。推荐仅作统计参考。</p></div><div class="card"><h2>最近20期</h2><div id="recent" class="sub">暂无数据</div></div><section class="card" id="pl5-history-card">
+<section id="home" class="page active"><div class="card"><div class="row"><h2>五个位置 · 8码参考推荐</h2><span class="sub">150期频率排序 · 非中奖保证</span></div><div class="controls"><label>统计窗口<select id="window"><option>50</option><option>100</option><option selected>150</option><option>200</option><option>300</option><option>500</option><option>1000</option></select></label><label>选码数<select id="k"><option>6</option><option>7</option><option selected>8</option></select></label><button id="calc">重新分析</button></div><div id="recommend" class="sub" style="margin-top:10px">请先导入历史开奖数据。</div><p class="note">万、千、百、十、个位分别独立统计；默认最近150期，按出现次数降序取8码，并列时小数字优先。8码单位置理论覆盖率80%，不是整注中奖概率。推荐仅作统计参考。</p></div><section class="card" id="pl5-forecast-card">
+<div class="row"><h2>本期8码推荐 · 锁定记录</h2><span class="sub" id="pl5-forecast-state">等待数据</span></div>
+<div id="pl5-forecast-body" class="sub">载入历史数据后生成本期候选。</div>
+<div class="divider" style="height:1px;background:var(--line);margin:12px 0"></div>
+<div class="row"><b>历史预测验收</b><span class="sub">逐期留档 · 不回填修改</span></div>
+<div id="pl5-audit-summary" class="sub">尚无已验收预测。</div>
+<div id="pl5-audit-list" class="sub" style="margin-top:8px"></div>
+<p class="note">每次推荐只使用推荐生成前已公布的数据。下一期开奖载入后，自动对照五个位；预测记录保存在本机浏览器。清除浏览器数据会影响本机记录，请定期导出备份。</p>
+</section><div class="card"><h2>最近20期</h2><div id="recent" class="sub">暂无数据</div></div><section class="card" id="pl5-history-card">
 <div class="row"><h2>往期开奖</h2><span class="sub">最近50期 · 数字矩阵</span></div>
 <div class="history-scroll" id="pl5-history-scroll"><div id="pl5-history-table" class="sub">等待开奖数据载入…</div></div>
 <div class="row" style="margin-top:9px"><span class="sub" id="pl5-history-count">等待数据载入</span><button class="secondary" id="pl5-history-latest" type="button">回到最新</button></div>
@@ -32,7 +40,7 @@ function parse(t){const lines=t.replace(/^\uFEFF/,'').trim().split(/\r?\n/);cons
 function parseJSON(j){let a=Array.isArray(j)?j:(j.data||j.rows||j.result||[]);return a.map(x=>({n:String(x.number||x.winningNumber||x.numbers||x.code||'').replace(/\D/g,'').slice(-5),issue:String(x.issue||x.period||''),date:String(x.date||x.drawDate||'')})).filter(x=>/^\d{5}$/.test(x.n));}
 function freq(s,p){let c=Array(10).fill(0);s.forEach(x=>c[+x.n[p]]++);return c;}
 function rank(c,k){return c.map((v,d)=>({d,v})).sort((a,b)=>b.v-a.v||a.d-b.d).slice(0,k);}
-function save(a){D=a;localStorage.setItem('pl5v13',JSON.stringify(a));renderAll();}
+function save(a){D=a;localStorage.setItem('pl5v13',JSON.stringify(a));renderAll();window.dispatchEvent(new Event('pl5:data-updated'));}
 function renderHome(){if(!D.length)return;let w=+$('window').value,k=+$('k').value,s=D.slice(-w);$('total').textContent=D.length.toLocaleString();$('latest').textContent=D.at(-1).issue||'已导入';let h='';names.forEach((nm,p)=>{let r=rank(freq(s,p),k);h+='<div class="pos"><b>'+nm+'</b><div class="balls">'+r.map(x=>'<span class="ball">'+x.d+'</span>').join('')+'</div><div class="sub">出现次数：'+r.map(x=>x.v).join(' / ')+' · '+s.length+'期</div></div>';});$('recommend').innerHTML=h;$('recent').textContent=D.slice(-20).map(x=>x.n).join(' · ');}
 function renderStats(){if(!D.length)return;let s=D.slice(-+$('statN').value),h='';names.forEach((nm,p)=>{let c=freq(s,p),mx=Math.max(...c);h+='<h3>'+nm+'</h3><div class="tablewrap"><table><tr><th>数字</th><th>次数</th><th>频率</th><th>相对频数</th></tr>'+c.map((v,d)=>'<tr><td>'+d+'</td><td>'+v+'</td><td>'+(100*v/s.length).toFixed(1)+'%</td><td><div class="bar"><i style="width:'+(mx?v/mx*100:0)+'%"></i></div></td></tr>').join('')+'</table></div>';});$('statsOut').innerHTML=h;}
 function renderPairs(){if(!D.length)return;let [a,b]=$('pairPos').value.split('').map(Number),s=D.slice(-+$('pairN').value),c=Array(100).fill(0);s.forEach(x=>c[+x.n[a]*10 + +x.n[b]]++);let r=c.map((v,i)=>({code:String(i).padStart(2,'0'),v})).sort((x,y)=>y.v-x.v||x.code.localeCompare(y.code)).slice(0,15);$('pairsOut').innerHTML='<div class="tablewrap"><table><tr><th>排名</th><th>组合</th><th>次数</th><th>样本占比</th></tr>'+r.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+x.code+'</b></td><td>'+x.v+'</td><td>'+(100*x.v/s.length).toFixed(2)+'%</td></tr>').join('')+'</table></div>';}
@@ -99,5 +107,56 @@ if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWork
  document.getElementById('sync')?.addEventListener('click',()=>setTimeout(draw,2500));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();});
  setInterval(draw,5000);
+})();
+</script><script>
+/* V15.4: immutable next-draw forecast and automatic first-next-draw audit. */
+(function(){
+ const KEY='pl5v15_forecast_audit';
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function getData(){try{return typeof D!=='undefined'&&Array.isArray(D)?D:[];}catch(e){return[];}}
+ function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{"pending":null,"history":[]}');return {pending:x.pending||null,history:Array.isArray(x.history)?x.history:[]};}catch(e){return {pending:null,history:[]};}}
+ function write(x){localStorage.setItem(KEY,JSON.stringify(x));}
+ function rankPos(data,p){const c=Array(10).fill(0);data.forEach(x=>c[Number(x.n[p])]++);return c.map((v,d)=>({d,v})).sort((a,b)=>b.v-a.v||a.d-b.d).slice(0,8);}
+ function create(data){
+  if(data.length<150)return null;
+  const source=data[data.length-1],hist=data.slice(-150);
+  return {sourceIssue:String(source.issue||''),sourceDate:String(source.date||''),sourceNumber:String(source.n||''),window:150,k:8,createdAt:new Date().toISOString(),picks:Array.from({length:5},(_,p)=>rankPos(hist,p).map(x=>x.d)),counts:Array.from({length:5},(_,p)=>rankPos(hist,p).map(x=>x.v))};
+ }
+ function refresh(){
+  const data=getData(),state=read();
+  if(!data.length){$('pl5-forecast-state').textContent='暂无数据';return;}
+  const last=data[data.length-1];
+  if(state.pending && String(last.issue||'')!==state.pending.sourceIssue){
+   const next=data.find(x=>String(x.issue||'')>state.pending.sourceIssue);
+   if(next && /^\d{5}$/.test(String(next.n||''))){
+    const hits=state.pending.picks.map((arr,p)=>arr.includes(Number(next.n[p])));
+    state.history.unshift({sourceIssue:state.pending.sourceIssue,sourceDate:state.pending.sourceDate,drawIssue:String(next.issue||''),drawDate:String(next.date||''),actual:String(next.n),hits,hitCount:hits.filter(Boolean).length,createdAt:state.pending.createdAt});
+    state.history=state.history.slice(0,200);
+    state.pending=null;
+   }
+  }
+  if(!state.pending || state.pending.sourceIssue!==String(last.issue||'')){
+   const forecast=create(data);
+   if(forecast)state.pending=forecast;
+  }
+  write(state);render(state,data);
+ }
+ function render(state,data){
+  const pending=state.pending;
+  $('pl5-forecast-state').textContent=pending?'已锁定 · 基于 '+pending.sourceIssue+' 期':'数据不足150期';
+  if(pending){
+   const names=['万位','千位','百位','十位','个位'];
+   $('pl5-forecast-body').innerHTML='<div class="sub">依据截至 '+esc(pending.sourceIssue)+' 期（'+esc(pending.sourceDate)+'）的最近150期数据；生成时间 '+esc(new Date(pending.createdAt).toLocaleString())+'</div>'+pending.picks.map((a,p)=>'<div class="pos"><b>'+names[p]+'</b><div class="balls">'+a.map(d=>'<span class="ball">'+d+'</span>').join('')+'</div><div class="sub">对应历史出现次数：'+pending.counts[p].join(' / ')+'</div></div>').join('')+'<div class="sub">此为五个位分别选8码，不代表整注号码中奖概率；预测生成后不随新数据回写。</div>';
+  }else $('pl5-forecast-body').textContent='有效历史不足150期，暂不生成推荐。';
+  const hist=state.history,summary=$('pl5-audit-summary');
+  if(!hist.length){summary.textContent='尚无已验收预测；下一期开奖载入后开始记录。';$('pl5-audit-list').textContent='';return;}
+  const total=hist.length*5,hits=hist.reduce((s,x)=>s+x.hitCount,0),rate=100*hits/total;
+  summary.innerHTML='<div class="grid"><div class="metric"><small>已验收期数</small><b>'+hist.length+'</b></div><div class="metric"><small>五位合并覆盖率</small><b>'+rate.toFixed(2)+'%</b></div><div class="metric"><small>命中位置</small><b>'+hits+' / '+total+'</b></div><div class="metric"><small>最近一期命中</small><b>'+hist[0].hitCount+' / 5</b></div></div>';
+  $('pl5-audit-list').innerHTML='<div class="tablewrap"><table><tr><th>推荐依据期</th><th>开奖期号</th><th>实际号码</th><th>命中位数</th></tr>'+hist.slice(0,12).map(x=>'<tr><td>'+esc(x.sourceIssue)+'</td><td>'+esc(x.drawIssue)+'</td><td><b>'+esc(x.actual)+'</b></td><td>'+x.hitCount+'/5</td></tr>').join('')+'</table></div>';
+ }
+ window.addEventListener('pl5:data-updated',refresh);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+ refresh();
 })();
 </script></body></html>
