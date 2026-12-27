@@ -66,4 +66,4 @@ try{D=JSON.parse(localStorage.getItem('pl5v13')||'[]');renderAll();if(D.length)$
 syncLive();document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLive();});
 setInterval(()=>{if(!document.hidden)syncLive();},30*60*1000);
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script></body></html>
+</script><script src="./pl5-history.js"></script></body></html>
