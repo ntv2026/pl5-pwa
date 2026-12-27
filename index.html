@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="排列五分析">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>排列五·随身分析</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1c293d;--muted:#a9b7ca;--teal:#176e70;--line:#35465d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:auto}header{padding:22px 4px 10px}h1{font-size:24px;margin:0 0 5px}.muted,small{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,select,input{font:inherit;border-radius:11px;border:1px solid var(--line);padding:11px;background:#111d30;color:white}
+button{background:var(--teal);border:0;font-weight:650}button.secondary{background:#33445c}
+label{display:block;color:var(--muted);font-size:13px;margin:6px 0}.digits{display:flex;gap:6px;margin:11px 0}.ball{flex:1;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--teal);font-size:19px;font-weight:700;min-width:0}
+.position{padding:12px 0;border-top:1px solid var(--line)}.position:first-child{border:0}.stat,.note{font-size:13px;color:var(--muted);line-height:1.6}input[type=file]{width:100%}.status{color:#70ddd1;font-size:13px}
+</style>
+</head>
+<body><main>
+<header><h1>排列五·随身分析</h1><div class="muted">历史频率参考 · iPhone 主屏幕版</div></header>
+<section class="card">
+<div class="row"><div><b>数据与选码</b><div id="status" class="status">请导入历史开奖 CSV</div></div><button id="sync">检查更新</button></div>
+<div class="row" style="margin-top:12px">
+<label>统计窗口<br><select id="period"><option>20</option><option>50</option><option selected>100</option><option>150</option><option>200</option><option>300</option><option>500</option></select></label>
+<label>每位选码数<br><select id="count"><option>6</option><option>7</option><option selected>8</option></select></label>
+<button class="secondary" id="recalc">重新分析</button>
+</div></section>
+<section class="card"><b>万、千、百、十位参考码</b><div id="results" class="muted" style="margin-top:10px">导入数据后显示各位置频率排名。</div></section>
+<section class="card"><b>导入历史开奖数据</b><input id="file" type="file" accept=".csv,.txt,text/csv"><p class="note">选择包含五位开奖号码的 CSV/TXT 文件。号码按文本读取，保留开头的 0。数据保存在本机浏览器。</p><div class="row"><button class="secondary" id="clear">清除本机数据</button><small id="meta">尚无数据</small></div></section>
+<section class="card"><b>概率说明</b><p class="note">本工具按所选历史窗口内的数字出现频次排序，并列时数字小的优先。公平独立开奖下，单位置6码、7码、8码的理论覆盖率分别为60%、70%、80%。历史频率不能保证预测优势，也不承诺90%命中率。</p><p class="note">此版本不伪称自动同步：需要从可信来源下载最新 CSV 后导入。应用打开时可检查应用文件更新；iPhone 关闭网页后不会持续后台抓取开奖数据。</p></section>
+</main>
+<script>
+let draws=[];
+const $=id=>document.getElementById(id);
+function parseCSV(t){
+  const out=[];
+  for(const line of t.replace(/^\uFEFF/,'').split(/\r?\n/)){
+    if(!line.trim()) continue;
+    const m=line.match(/(?:^|[^0-9])([0-9]{5})(?=$|[^0-9])/);
+    if(m) out.push(m[1]);
+  }
+  return out;
+}
+function render(){
+  if(!draws.length){$('results').textContent='暂无可分析数据';return;}
+  const p=+$('period').value,k=+$('count').value,sample=draws.slice(-p);
+  $('results').innerHTML='';
+  ['万位','千位','百位','十位'].forEach((name,i)=>{
+    const counts=Array(10).fill(0);
+    sample.forEach(n=>counts[+n[i]]++);
+    const ranked=counts.map((v,d)=>({v,d})).sort((a,b)=>b.v-a.v||a.d-b.d).slice(0,k);
+    const el=document.createElement('div');el.className='position';
+    el.innerHTML='<div class="row"><b>'+name+'</b><span class="stat">'+k+'码 · 理论覆盖 '+(k*10)+'%</span></div><div class="digits">'+ranked.map(x=>'<span class="ball">'+x.d+'</span>').join('')+'</div><div class="stat">历史频次：'+ranked.map(x=>x.v).join('、')+' 次；窗口 '+sample.length+' 期</div>';
+    $('results').appendChild(el);
+  });
+  $('status').textContent='已载入 '+draws.length+' 期 · 当前分析 '+sample.length+' 期';
+  $('meta').textContent='记录 '+draws.length+' 期';
+}
+function save(a){draws=a;localStorage.setItem('pl5draws',JSON.stringify(a));render();}
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const a=parseCSV(await f.text());
+  if(a.length<20){alert('未识别到足够的五位开奖号码，请检查文件格式。');return;}
+  save(a);
+});
+$('period').onchange=render;$('count').onchange=render;$('recalc').onclick=render;
+$('clear').onclick=()=>{if(confirm('确定清除本机保存的数据？')){localStorage.removeItem('pl5draws');draws=[];render();$('status').textContent='本机数据已清除';$('meta').textContent='尚无数据';}};
+$('sync').onclick=()=>{$('status').textContent='本版本未配置经验证的官方实时数据接口。请导入最新 CSV；不会虚报同步成功。';};
+try{const a=JSON.parse(localStorage.getItem('pl5draws')||'[]');if(Array.isArray(a)&&a.every(x=>/^\d{5}$/.test(x))){draws=a;render();}}catch(e){}
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script></body></html>
