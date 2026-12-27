@@ -1,4 +1,4 @@
-/* PL5 V16.2.0 — deterministic, leakage-free, four-position eight-code engine. */
+/* PL5 V16.3.0 — deterministic, leakage-free, four-position eight-code engine. */
 (function(root){
   'use strict';
   const MODELS=Object.freeze([
@@ -9,6 +9,11 @@
     {id:'blend',name:'100/300/500融合',wins:[100,300,500]}
   ]);
   const POS=['万位','千位','百位','十位'], BASE_POSITION=.8, BASE_ALL=.8**4;
+  const MODES=Object.freeze({
+    four8:Object.freeze({id:'four8',name:'四位8码',positions:Object.freeze([0,1,2,3]),k:8,basePosition:.8,baseAll:.8**4}),
+    duo7:Object.freeze({id:'duo7',name:'万十7码',positions:Object.freeze([0,3]),k:7,basePosition:.7,baseAll:.7**2})
+  });
+  const modeOf=id=>MODES[id]||MODES.four8;
   function validDate(v){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
     const t=new Date(v+'T00:00:00Z');return Number.isFinite(t.getTime())&&t.toISOString().slice(0,10)===v;
@@ -57,7 +62,7 @@
     }
     return out;
   }
-  function rankAt(pref,i,p,model){
+  function rankAt(pref,i,p,model,k=8){
     if(i<Math.max(...model.wins))return [];
     // All model window weights are exact integers with common denominator 1500.
     // This avoids floating-point tie drift; equal scores use digit ascending.
@@ -65,59 +70,69 @@
       d,score:model.wins.reduce((s,w)=>s+(pref[p][d][i]-pref[p][d][i-w])*(1500/w),0)
     }));
     a.sort((x,y)=>y.score-x.score||x.d-y.d);
-    return a.slice(0,8).map(x=>({d:x.d,v:x.score/(1500*model.wins.length)}));
+    return a.slice(0,k).map(x=>({d:x.d,v:x.score/(1500*model.wins.length)}));
   }
-  function rank(rows,p,id='blend'){
+  function rank(rows,p,id='blend',k=8){
     const model=MODELS.find(x=>x.id===id)||MODELS.at(-1);
-    return rankAt(prefix(rows),rows.length,p,model);
+    return rankAt(prefix(rows),rows.length,p,model,k);
   }
-  function predictions(rows){
-    const pref=prefix(rows),out={};
-    for(const m of MODELS)if(rows.length>=Math.max(...m.wins))out[m.id]=Array.from({length:4},(_,p)=>rankAt(pref,rows.length,p,m).map(x=>x.d));
+  function predictions(rows,mode='four8'){
+    const cfg=modeOf(mode),pref=prefix(rows),out={};
+    for(const m of MODELS)if(rows.length>=Math.max(...m.wins))out[m.id]=cfg.positions.map(p=>rankAt(pref,rows.length,p,m,cfg.k).map(x=>x.d));
     return out;
   }
-  function validPicks(picks){return Array.isArray(picks)&&picks.length===4&&picks.every(a=>Array.isArray(a)&&a.length===8&&new Set(a).size===8&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=9));}
-  function hit(picks,actual){return picks.map((d,p)=>d.includes(Number(actual[p])));}
+  function validPicks(picks,mode='four8'){
+    const cfg=modeOf(mode);
+    return Array.isArray(picks)&&picks.length===cfg.positions.length&&picks.every(a=>Array.isArray(a)&&a.length===cfg.k&&new Set(a).size===cfg.k&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=9));
+  }
+  function hit(picks,actual,mode='four8'){const cfg=modeOf(mode);return picks.map((d,p)=>d.includes(Number(actual[cfg.positions[p]])));}
   function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
-  function randomPicks(issue,p){
+  function randomPicks(issue,p,k=8){
     // A repeatable simulation of independently selecting 8 distinct digits per position.
     let x=hash('pl5-baseline-v1|'+issue+'|'+p)||1;
     const next=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0;};
     const digits=[0,1,2,3,4,5,6,7,8,9];
     for(let j=9;j>0;j--){const k=Math.floor(next()/4294967296*(j+1));[digits[j],digits[k]]=[digits[k],digits[j]];}
-    return digits.slice(0,8);
+    return digits.slice(0,k);
   }
   function evaluate(rows){
-    if(rows.length<501)return {records:[],first:null,last:null};
-    const pref=prefix(rows),records=[];
-    // All models are evaluated over EXACTLY the same periods, beginning after 500 draws.
-    // A forecast at index i only uses [i-w, i), never draw i itself.
+    if(rows.length<501)return {records:[],duoRecords:[],first:null,last:null};
+    const pref=prefix(rows),records=[],duoRecords=[];
+    // Same untouched validation dates for both modes. Candidates for period i
+    // use only draws before i. The two-position seven-code picks truncate
+    // each independent positional ranking to seven; they are not seven pairs.
     for(let i=500;i<rows.length;i++){
-      const draw=rows[i],results={};
+      const draw=rows[i],results={},duoResults={};
       for(const m of MODELS){
         const picks=Array.from({length:4},(_,p)=>rankAt(pref,i,p,m).map(x=>x.d));
         const hits=hit(picks,draw.n);results[m.id]={hits,hitCount:hits.filter(Boolean).length};
+        const two=[picks[0].slice(0,7),picks[3].slice(0,7)],dual=hit(two,draw.n,'duo7');
+        duoResults[m.id]={hits:dual,hitCount:dual.filter(Boolean).length};
       }
       const rp=Array.from({length:4},(_,p)=>randomPicks(draw.issue,p)),rh=hit(rp,draw.n);
       results.random={hits:rh,hitCount:rh.filter(Boolean).length};
+      const dr=hit([rp[0].slice(0,7),rp[3].slice(0,7)],draw.n,'duo7');
+      duoResults.random={hits:dr,hitCount:dr.filter(Boolean).length};
       records.push({issue:draw.issue,date:draw.date,actual:draw.n,results});
+      duoRecords.push({issue:draw.issue,date:draw.date,actual:draw.n,results:duoResults});
     }
-    return {records,first:records[0]?.issue??null,last:records.at(-1)?.issue??null};
+    return {records,duoRecords,first:records[0]?.issue??null,last:records.at(-1)?.issue??null};
   }
   function wilson(k,n,z=1.959963984540054){
     if(!n)return [0,0];const p=k/n,z2=z*z,den=1+z2/n,center=(p+z2/(2*n))/den,half=z*Math.sqrt((p*(1-p)+z2/(4*n))/n)/den;
     return [Math.max(0,center-half),Math.min(1,center+half)];
   }
-  function summarize(records,id){
-    const usable=records.filter(r=>r.results?.[id]&&r.results[id].hits?.length===4),n=usable.length;
-    const positions=[0,0,0,0],distribution=[0,0,0,0,0];
+  function summarize(records,id,mode='four8'){
+    const cfg=modeOf(mode),count=cfg.positions.length;
+    const usable=records.filter(r=>r.results?.[id]&&r.results[id].hits?.length===count),n=usable.length;
+    const positions=Array(count).fill(0),distribution=Array(count+1).fill(0);
     for(const r of usable){
       const v=r.results[id];v.hits.forEach((h,p)=>{if(h)positions[p]++;});
-      if(Number.isInteger(v.hitCount)&&v.hitCount>=0&&v.hitCount<=4)distribution[v.hitCount]++;
+      if(Number.isInteger(v.hitCount)&&v.hitCount>=0&&v.hitCount<=count)distribution[v.hitCount]++;
     }
-    const all=distribution[4],rate=n?all/n:0,ci=wilson(all,n);
-    return {n,positions,posRates:positions.map(x=>n?x/n:0),all,rate,ci,distribution,delta:rate-BASE_ALL};
+    const all=distribution[count],rate=n?all/n:0,ci=wilson(all,n);
+    return {n,positions,posRates:positions.map(x=>n?x/n:0),all,rate,ci,distribution,delta:rate-cfg.baseAll};
   }
-  const api={MODELS,POS,BASE_POSITION,BASE_ALL,validate,parseCSV,parseJSON,verifyReplacement,freq,prefix,rankAt,rank,predictions,validPicks,hit,randomPicks,evaluate,wilson,summarize};
+  const api={MODELS,MODES,modeOf,POS,BASE_POSITION,BASE_ALL,validate,parseCSV,parseJSON,verifyReplacement,freq,prefix,rankAt,rank,predictions,validPicks,hit,randomPicks,evaluate,wilson,summarize};
   root.PL5=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

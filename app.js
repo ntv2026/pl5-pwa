@@ -1,4 +1,4 @@
-/* V16.2.0 mobile app; existing local data and audit keys are intentionally preserved. */
+/* V16.3.0 mobile app; existing local data and audit keys are intentionally preserved. */
 'use strict';
 const E=window.PL5,$=id=>document.getElementById(id),CACHE='pl5v13',AUDIT='pl5v15_forecast_audit',LIVE='./data/pl5_5digit.csv',META='./data/sync-meta.json';
 let D=[],audit={pending:null,history:[]},analysis=null,analysisKey='',worker=null,workerEpoch=0,analysisRunning=false,syncing=false,lastSyncAttempt=0,activePage='home',btPage=0;
@@ -7,11 +7,12 @@ const fmt=v=>(v*100).toFixed(2)+'%',deltaFmt=v=>(v>=0?'+':'')+(v*100).toFixed(2)
 const get=k=>{try{return localStorage.getItem(k);}catch(_){return null;}};
 const set=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(_){return false;}};
 const validPreds=p=>Object.fromEntries(E.MODELS.filter(m=>E.validPicks(p?.[m.id])).map(m=>[m.id,p[m.id]]));
+const validDuoPreds=p=>Object.fromEntries(E.MODELS.filter(m=>E.validPicks(p?.[m.id],'duo7')).map(m=>[m.id,p[m.id]]));
 function readAudit(){
   try{
     const s=JSON.parse(get(AUDIT)||'{}')||{};
     let pending=s.pending||null;
-    if(pending){const predictions=validPreds(pending.predictions||{blend:pending.picks});pending={...pending,predictions};}
+    if(pending){const predictions=validPreds(pending.predictions||{blend:pending.picks});const duoPredictions=validDuoPreds(pending.duoPredictions);pending={...pending,predictions,duoPredictions};}
     return {pending,history:Array.isArray(s.history)?s.history.filter(x=>x&&x.drawIssue&&x.results):[]};
   }catch(_){return{pending:null,history:[]};}
 }
@@ -21,20 +22,25 @@ function applyAudit(){
   if(p&&String(p.sourceIssue)!==last.issue){
     const i=D.findIndex(r=>r.issue===String(p.sourceIssue));
     if(i>=0&&D[i+1]){
-      const next=D[i+1],results={};
+      const next=D[i+1],results={},duoResults={};
       for(const [id,picks] of Object.entries(validPreds(p.predictions))){
         const hits=E.hit(picks,next.n);results[id]={hits,hitCount:hits.filter(Boolean).length};
       }
-      if(Object.keys(results).length&&!audit.history.some(r=>String(r.sourceIssue)===String(p.sourceIssue)&&String(r.drawIssue)===next.issue)){
-        audit.history.unshift({sourceIssue:String(p.sourceIssue),drawIssue:next.issue,drawDate:next.date,actual:next.n,results,createdAt:p.createdAt,modelVersion:p.modelVersion||'V16.1及以前'});
+      for(const [id,picks] of Object.entries(validDuoPreds(p.duoPredictions))){
+        const hits=E.hit(picks,next.n,'duo7');duoResults[id]={hits,hitCount:hits.filter(Boolean).length};
+      }
+      if((Object.keys(results).length||Object.keys(duoResults).length)&&!audit.history.some(r=>String(r.sourceIssue)===String(p.sourceIssue)&&String(r.drawIssue)===next.issue)){
+        audit.history.unshift({sourceIssue:String(p.sourceIssue),drawIssue:next.issue,drawDate:next.date,actual:next.n,results,duoResults,createdAt:p.createdAt,modelVersion:p.modelVersion||'V16.1及以前'});
       }
       audit.pending=null;changed=true;
     }
     // If the locked source is absent, retain it until a matching history is available.
   }
   if(!audit.pending){
-    const predictions=E.predictions(D);
-    if(Object.keys(predictions).length){audit.pending={sourceIssue:last.issue,sourceDate:last.date,sourceNumber:last.n,createdAt:new Date().toISOString(),modelVersion:'V16.2.0',predictions};changed=true;}
+    const predictions=E.predictions(D),duoPredictions=E.predictions(D,'duo7');
+    if(Object.keys(predictions).length){audit.pending={sourceIssue:last.issue,sourceDate:last.date,sourceNumber:last.n,createdAt:new Date().toISOString(),modelVersion:'V16.3.0',predictions,duoPredictions};changed=true;}
+  } else if(String(audit.pending.sourceIssue)===last.issue&&!Object.keys(validDuoPreds(audit.pending.duoPredictions)).length){
+    audit.pending={...audit.pending,duoPredictions:E.predictions(D,'duo7'),modelVersion:audit.pending.modelVersion||'V16.3.0'};changed=true;
   }
   if(changed){audit.history=audit.history.slice(0,5000);if(!set(AUDIT,JSON.stringify(audit)))$('status').textContent='浏览器存储不可用，预测锁定记录无法持久保存。';}
 }
@@ -63,9 +69,9 @@ function renderHome(){
   $('forecastInfo').textContent=locked?
     '依据第 '+p.sourceIssue+' 期（'+(p.sourceDate||last.date)+'）· '+(p.modelVersion||'历史版本')+' 已锁定':
     (p&&String(p.sourceIssue)!==last.issue?'历史锁定记录等待对应数据核验；以下仅为当前参考。':'该模型本期未锁定，以下为参考，后续不会补写为真实预测。');
-  if(!E.validPicks(picks)){$('recommend').innerHTML='<div class="empty">该模型历史数据不足。</div>';return;}
+  if(!E.validPicks(picks)){$('recommend').innerHTML='<div class="empty">该模型历史数据不足。</div>';renderHomePerf();renderDuo();return;}
   $('recommend').innerHTML=picks.map((digits,i)=>'<div class="position"><div class="poshead"><span class="posname">'+E.POS[i]+'</span><span class="sub">排除 '+Array.from({length:10},(_,d)=>d).filter(d=>!digits.includes(d)).join('、')+'</span></div><div class="ballrow">'+digits.map(d=>'<span class="ball">'+d+'</span>').join('')+'</div><div class="posfoot">'+esc(m.name)+' · 按模型排序，8个不重复数字</div></div>').join('');
-  renderHomePerf();
+  renderHomePerf();renderDuo();
 }
 function renderHomePerf(){
   const id=$('model').value,host=$('homePerf');
@@ -79,18 +85,33 @@ function renderHomePerf(){
 function drawItem(x){
   return '<div class="draw-item"><div><div class="draw-issue">'+esc(x.issue)+'</div><div class="draw-date">'+esc(x.date)+'</div></div><div class="digits">'+x.n.split('').map((d,j)=>'<span class="digit '+(j===4?'last':'')+'">'+d+'</span>').join('')+'</div></div>';
 }
+function renderDuo(){
+  if(!D.length)return;
+  const id=$('duoModel').value,p=audit.pending,last=D.at(-1),models=E.MODELS.find(x=>x.id===id)||E.MODELS.at(-1);
+  const locked=String(p?.sourceIssue)===last.issue&&E.validPicks(p?.duoPredictions?.[id],'duo7');
+  const picks=locked?p.duoPredictions[id]:E.predictions(D,'duo7')[id];
+  $('duoLockBadge').textContent=locked?'已锁定':'未锁定';$('duoLockBadge').classList.toggle('warn',!locked);
+  $('duoInfo').textContent=locked?'依据第 '+p.sourceIssue+' 期（'+(p.sourceDate||last.date)+'）· '+(p.modelVersion||'V16.3.0')+' 已锁定':'以下是当前参考排序，下一期开奖前会形成锁定记录。';
+  if(!E.validPicks(picks,'duo7')){$('duoRecommend').innerHTML='<div class="empty">历史数据不足，暂不能计算7码。</div>';return;}
+  $('duoRecommend').innerHTML=[['万位',0],['十位',1]].map(([name,i])=>'<div class="position duo-position"><div class="poshead"><span class="posname">'+name+'</span><span class="sub">7码 · '+esc(models.name)+'</span></div><div class="duo-ballrow">'+picks[i].map(d=>'<span class="ball">'+d+'</span>').join('')+'</div><div class="posfoot">排除 '+Array.from({length:10},(_,d)=>d).filter(d=>!picks[i].includes(d)).join('、')+'</div></div>').join('');
+  const rows=analysis?.duoRecords?.slice(-Math.min(500,analysis.duoRecords.length));
+  if(!rows?.length){$('duoPerf').innerHTML='正在准备万十7码滚动回测。理论基准为两位同时49%。 <button class="linkbtn mini" id="duoBackLink">查看7码回测 ›</button>';}
+  else{const z=E.summarize(rows,id,'duo7');$('duoPerf').innerHTML='<b>最近 '+z.n+' 期样本外：</b>两位同时命中 '+fmt(z.rate)+'（'+z.all+'/'+z.n+'），理论基准49.00%。<div class="sub">万位 '+fmt(z.posRates[0])+' · 十位 '+fmt(z.posRates[1])+'</div><button class="linkbtn mini" id="duoBackLink">查看完整7码对照 ›</button>';}
+  $('duoBackLink')?.addEventListener('click',()=>selectPage('back'));
+}
 function renderRecent(){if(D.length)$('recent').innerHTML=D.slice(-5).reverse().map(drawItem).join('');}
 function renderHistory(){
   if(!D.length){$('historyCount').textContent='暂无数据';$('historyOut').innerHTML='<div class="empty">没有已载入开奖数据。</div>';return;}
   const query=$('issueSearch').value.trim().replace(/\D/g,''),n=Number($('historyN').value);
-  const all=query?D.filter(r=>r.issue.includes(query)):D.slice(-n),view=all.slice(-200).reverse();
+  const all=query?D.filter(r=>r.issue.includes(query)):D.slice(-n),view=all.slice(-200);
   $('historyCount').textContent=query?'匹配 '+all.length+' 期':'最近 '+view.length+' 期';
   if(!view.length){$('historyOut').innerHTML='<div class="empty">没有匹配的期号。</div>';return;}
   $('historyOut').innerHTML='<div class="draw-wrap"><table class="draw-table" aria-label="五位历史开奖"><thead><tr><th>期号 / 日期</th><th>万位</th><th>千位</th><th>百位</th><th>十位</th><th>个位</th></tr></thead><tbody>'+view.map(x=>'<tr><td><b>'+esc(x.issue)+'</b><span>'+esc(x.date)+'</span></td>'+x.n.split('').map(d=>'<td>'+d+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(all.length>200?'<p class="note">仅显示最近200条匹配记录，请输入更完整的期号。</p>':'');
 }
-function hitRow(r,id,auditMode=false){
-  const s=r.results[id],issue=auditMode?r.drawIssue:r.issue;
-  return '<div class="hit-row"><div><div class="draw-issue">'+esc(issue)+(auditMode?'期':'')+'</div><div class="draw-date">'+esc(auditMode?r.drawDate:r.date)+'</div><div class="actual">'+esc(r.actual)+'</div></div><div class="hit-marks" aria-label="万千百十位命中情况">'+s.hits.map((h,i)=>'<span class="mark '+(h?'yes':'no')+'" aria-label="'+E.POS[i]+(h?'命中':'未中')+'">'+(h?'✓':'×')+'</span>').join('')+'</div><span class="hit-count">'+s.hitCount+'/4</span></div>';
+function hitRow(r,id,auditMode=false,mode='four8'){
+  const cfg=E.modeOf(mode),bucket=(auditMode&&mode==='duo7')?r.duoResults:r.results,s=bucket?.[id],issue=auditMode?r.drawIssue:r.issue;
+  if(!s)return '';
+  return '<div class="hit-row"><div><div class="draw-issue">'+esc(issue)+(auditMode?'期':'')+'</div><div class="draw-date">'+esc(auditMode?r.drawDate:r.date)+'</div><div class="actual">'+esc(r.actual)+'</div></div><div class="hit-marks" aria-label="命中情况">'+s.hits.map((h,i)=>'<span class="mark '+(h?'yes':'no')+'" aria-label="'+E.POS[cfg.positions[i]]+(h?'命中':'未中')+'">'+(h?'✓':'×')+'</span>').join('')+'</div><span class="hit-count">'+s.hitCount+'/'+cfg.positions.length+'</span></div>';
 }
 function renderAudit(){
   const id=$('model').value,h=audit.history,s=E.summarize(h,id);
@@ -98,6 +119,13 @@ function renderAudit(){
   if(!s.n){$('auditSummary').textContent='这个模型尚无已验收的真实锁定记录。下一期开奖载入后开始记录。';$('auditList').innerHTML='';return;}
   $('auditSummary').innerHTML='<div class="row"><b>四位4/4：'+fmt(s.rate)+'（'+s.all+'/'+s.n+'）</b></div>'+posGrid(s)+'<div class="note">只统计本机在开奖前已锁定的预测；与历史滚动回测分开。</div>';
   $('auditList').innerHTML=h.filter(r=>r.results?.[id]?.hits?.length===4).slice(0,20).map(r=>hitRow(r,id,true)).join('');
+  renderDuoAudit();
+}
+function renderDuoAudit(){
+  const id=$('duoModel').value,h=audit.history,s=E.summarize(h.map(r=>({results:r.duoResults||{}})), id,'duo7');
+  if(!s.n){$('duoAuditSummary').textContent='尚无已验收的7码记录。下一期开奖载入后开始。';$('duoAuditList').innerHTML='';return;}
+  $('duoAuditSummary').innerHTML='<b>两位同时命中：'+fmt(s.rate)+'（'+s.all+'/'+s.n+'）</b><div class="duo-grid"><div><small>万位</small><b>'+fmt(s.posRates[0])+'</b><small>'+s.positions[0]+'/'+s.n+'</small></div><div><small>十位</small><b>'+fmt(s.posRates[1])+'</b><small>'+s.positions[1]+'/'+s.n+'</small></div></div><div class="note">理论基准49.00%，只统计已锁定的融合7码。</div>';
+  $('duoAuditList').innerHTML=h.filter(r=>r.duoResults?.[id]?.hits?.length===2).slice(0,20).map(r=>hitRow(r,id,true,'duo7')).join('');
 }
 function posGrid(s){return '<div class="pos-grid">'+E.POS.map((p,i)=>'<div><small>'+p+'</small><b>'+fmt(s.posRates[i])+'</b><small>'+s.positions[i]+'/'+s.n+'</small></div>').join('')+'</div>';}
 function renderStats(){
@@ -121,8 +149,9 @@ function renderFour(){
   const r=[...counts].map(([code,v])=>({code,v})).sort((x,y)=>y.v-x.v||x.code.localeCompare(y.code)).slice(0,Number($('fourK').value));
   $('fourOut').innerHTML='<p class="sub">样本中出现 '+counts.size+' 种四位组合。</p><div class="tablewrap"><table class="basic"><thead><tr><th>四位组合</th><th>次数</th><th>样本占比</th></tr></thead><tbody>'+r.map(x=>'<tr><td><b>'+x.code+'</b></td><td>'+x.v+'</td><td>'+fmt(x.v/rows.length)+'</td></tr>').join('')+'</tbody></table></div>';
 }
-function renderAll(){renderData();renderHome();renderAudit();renderRecent();renderHistory();if(activePage==='stats'){renderStats();renderPairs();renderFour();}if(activePage==='back')renderBack();}
+function renderAll(){renderData();renderHome();renderAudit();renderDuoAudit();renderRecent();renderHistory();if(activePage==='stats'){renderStats();renderPairs();renderFour();}if(activePage==='back')renderBack();}
 function testRows(){if(!analysis?.records)return[];const n=$('testN').value==='all'?analysis.records.length:Math.min(Number($('testN').value),analysis.records.length);return analysis.records.slice(-n);}
+function duoTestRows(){if(!analysis?.duoRecords)return[];const n=$('testN').value==='all'?analysis.duoRecords.length:Math.min(Number($('testN').value),analysis.duoRecords.length);return analysis.duoRecords.slice(-n);}
 function modelCard(m,s){const random=m.id==='random',label=random?'随机模拟':m.name,delta=s.delta,contains=s.ci[0]<=E.BASE_ALL&&s.ci[1]>=E.BASE_ALL;
   return '<article class="model-card '+(m.id==='blend'?'focus':'')+'"><div class="row"><h3>'+esc(label)+'</h3><span class="sub">'+(m.id==='blend'?'默认模型':random?'固定种子':'')+'</span></div><div class="row" style="margin-top:8px"><span class="model-rate">'+fmt(s.rate)+'</span><span class="sub">4/4 '+s.all+'/'+s.n+'</span></div><div class="model-bar" aria-label="四位全中率，黄色线为理论基准"><span style="width:'+(s.rate*100).toFixed(2)+'%"></span><i></i></div><div class="'+(delta>=0?'good':'bad')+' sub">相对40.96%：'+deltaFmt(delta)+'</div>'+posGrid(s)+'<div class="note">4/4 95%区间：'+fmt(s.ci[0])+'–'+fmt(s.ci[1])+(contains?' · 含理论基准':'')+'</div></article>';
 }
@@ -136,11 +165,22 @@ function renderBack(){
   $('backOut').innerHTML='<div class="banner"><div class="row"><b>随机8码理论基准</b><b>4/4 40.96%</b></div><div class="sub">每个位置80%，四位同时为 0.8⁴。下方黄色标线为同一基准。</div></div><div class="model-list">'+models.map(m=>modelCard(m,E.summarize(rows,m.id))).join('')+'</div><p class="note">95%区间为Wilson近似区间，未作多模型比较校正；短期超过基准或样本内排名第一并不证明有可持续优势。随机模拟使用固定种子独立选8个不重复数字，其波动不是理论基准。</p><div class="row" id="btRecordTitle"><h2>'+esc(selected)+' · 逐期命中</h2><span class="sub">第 '+(btPage+1)+'/'+(maxPage+1)+' 页</span></div><div class="sub">万 / 千 / 百 / 十：✓命中，×未中；显示实际五位（含个位）。</div><div class="hit-list">'+view.map(r=>hitRow(r,id)).join('')+'</div><div class="row" style="margin-top:10px"><button id="previousBt" class="secondary" '+(btPage===0?'disabled':'')+'>上一页</button><button id="nextBt" class="secondary" '+(btPage>=maxPage?'disabled':'')+'>下一页</button></div><button id="exportBack" class="secondary" style="width:100%;margin-top:10px">导出本区间全部逐期回测 CSV</button>';
   $('previousBt').onclick=()=>{btPage--;renderBack();$('btRecordTitle').scrollIntoView({block:'start'});};
   $('nextBt').onclick=()=>{btPage++;renderBack();$('btRecordTitle').scrollIntoView({block:'start'});};
-  $('exportBack').onclick=exportBack;
+  $('exportBack').onclick=exportBack;renderDuoBack();
+}
+function duoModelCard(m,s){
+  const label=m.id==='random'?'随机模拟':m.name,delta=s.delta,contains=s.ci[0]<=.49&&s.ci[1]>=.49;
+  return '<article class="model-card '+(m.id==='blend'?'focus':'')+'"><div class="row"><h3>'+esc(label)+'</h3><span class="sub">'+(m.id==='blend'?'默认模型':m.id==='random'?'固定种子':'')+'</span></div><div class="row" style="margin-top:8px"><span class="model-rate">'+fmt(s.rate)+'</span><span class="sub">2/2 '+s.all+'/'+s.n+'</span></div><div class="model-bar" style="--base:49%" aria-label="两位同时命中率，黄色线为49%理论基准"><span style="width:'+(s.rate*100).toFixed(2)+'%"></span><i style="left:49%"></i></div><div class="'+(delta>=0?'good':'bad')+' sub">相对49.00%：'+deltaFmt(delta)+'</div><div class="duo-grid"><div><small>万位7码</small><b>'+fmt(s.posRates[0])+'</b><small>'+s.positions[0]+'/'+s.n+'</small></div><div><small>十位7码</small><b>'+fmt(s.posRates[1])+'</b><small>'+s.positions[1]+'/'+s.n+'</small></div></div><div class="note">2/2 95%区间：'+fmt(s.ci[0])+'–'+fmt(s.ci[1])+(contains?' · 含理论基准':'')+'</div></article>';
+}
+function renderDuoBack(){
+  const host=$('duoBackOut');if(!host)return;
+  if(!analysis?.duoRecords?.length){host.innerHTML='<div class="loading">'+(analysisRunning?'正在计算万十7码回测…':'等待回测计算…')+'</div>';return;}
+  const rows=duoTestRows(),models=[...E.MODELS,{id:'random',name:'随机模拟'}],view=rows.slice().reverse().slice(0,20);
+  host.innerHTML='<div class="banner"><div class="row"><b>万位＋十位各7码</b><b>理论基准49.00%</b></div><div class="sub">每个位置保留7个数字，两位同时命中才计入2/2。回测严格使用开奖前历史。</div></div><div class="model-list">'+models.map(m=>duoModelCard(m,E.summarize(rows,m.id,'duo7'))).join('')+'</div><p class="note">最近 '+rows.length+' 期区间中显示最新20期逐期结果。短期领先基准不代表未来持续有效。</p><div class="hit-list">'+view.map(r=>hitRow(r,'blend',false,'duo7')).join('')+'</div><button id="exportDuoBack" class="secondary" style="width:100%;margin-top:10px">导出7码回测CSV</button>';
+  $('exportDuoBack').onclick=exportDuoBack;
 }
 function finishAnalysis(result,epoch,key){
   if(epoch!==workerEpoch||key!==dataKey())return;
-  analysis=result;analysisKey=key;analysisRunning=false;$('run').disabled=false;renderHomePerf();if(activePage==='back')renderBack();
+  analysis=result;analysisKey=key;analysisRunning=false;$('run').disabled=false;renderHomePerf();renderDuo();if(activePage==='back')renderBack();
 }
 function runBacktest(force=false){
   if(D.length<501){$('backStatus').textContent='至少需要501期有效历史数据。';return;}
@@ -149,7 +189,7 @@ function runBacktest(force=false){
   analysisRunning=true;$('run').disabled=true;$('backStatus').textContent='正在逐期运行全部模型与随机模拟…';const epoch=++workerEpoch;
   const fallback=()=>setTimeout(()=>{try{finishAnalysis(E.evaluate(D),epoch,key);}catch(err){if(epoch===workerEpoch){analysisRunning=false;$('run').disabled=false;$('backStatus').textContent='回测失败：'+err.message;}}},30);
   try{
-    const w=new Worker('./analysis-worker.js?v=16.2.0');worker=w;
+    const w=new Worker('./analysis-worker.js?v=16.3.0');worker=w;
     w.onmessage=e=>{w.terminate();if(worker===w)worker=null;if(epoch!==workerEpoch)return;if(e.data?.error){fallback();return;}finishAnalysis(e.data,epoch,key);};
     w.onerror=()=>{w.terminate();if(worker===w)worker=null;if(epoch===workerEpoch)fallback();};
     w.postMessage({rows:D});
@@ -159,7 +199,7 @@ function selectPage(id){
   activePage=id;document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.page===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
   window.scrollTo({top:0,behavior:'auto'});
-  if(id==='back'){if(analysis)renderBack();else runBacktest();}
+  if(id==='back'){if(analysis)renderBack();else runBacktest();renderDuoBack();}
   if(id==='draws')renderHistory();
   if(id==='stats'){renderStats();renderPairs();renderFour();}
 }
@@ -183,6 +223,11 @@ async function syncLive(force=false){
 function download(content,name,type){
   const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+function exportDuoBack(){
+  const rows=duoTestRows();if(!rows.length)return;const models=[...E.MODELS,{id:'random',name:'随机模拟'}];
+  const csv=['issue,date,actual,model,wan7,shi7,hit_count',...rows.flatMap(r=>models.map(m=>[r.issue,r.date,r.actual,m.id,...r.results[m.id].hits.map(Number),r.results[m.id].hitCount].join(',')))].join('\\n');
+  download('\\uFEFF'+csv,'pl5-v16.3.0-duo7-backtest.csv','text/csv;charset=utf-8');
+}
 function exportBack(){
   const rows=testRows();if(!rows.length)return;const models=[...E.MODELS,{id:'random',name:'随机模拟'}];
   const csv=['issue,date,actual,model,wan,qian,bai,shi,hit_count',...rows.flatMap(r=>models.map(m=>[r.issue,r.date,r.actual,m.id,...r.results[m.id].hits.map(Number),r.results[m.id].hitCount].join(',')))].join('\n');
@@ -192,12 +237,14 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>selectPage(b.dataset.
 $('sync').onclick=()=>syncLive(true);
 $('openDraws').onclick=()=>selectPage('draws');
 $('model').onchange=()=>{renderHome();renderAudit();};
+$('duoModel').onchange=()=>{renderDuo();renderDuoAudit();};
+$('duoReset').onclick=()=>{$('duoModel').value='blend';renderDuo();renderDuoAudit();};
 $('reset').onclick=()=>{$('model').value='blend';renderHome();renderAudit();};
 $('run').onclick=()=>runBacktest(true);
 $('testN').onchange=()=>{btPage=0;renderBack();};
 $('testModel').onchange=()=>{btPage=0;renderBack();};
 $('historyN').onchange=renderHistory;$('issueSearch').oninput=renderHistory;
-$('goLatest').onclick=()=>{$('issueSearch').value='';renderHistory();window.scrollTo({top:0,behavior:'smooth'});};
+$('goLatest').onclick=()=>{$('issueSearch').value='';renderHistory();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});};
 $('statN').onchange=renderStats;$('pairPos').onchange=renderPairs;$('pairN').onchange=renderPairs;$('fourN').onchange=renderFour;$('fourK').onchange=renderFour;
 $('file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -210,7 +257,7 @@ $('file').onchange=async e=>{
   finally {e.target.value='';}
 };
 $('export').onclick=()=>{if(D.length)download('issue,date,number\n'+D.map(x=>[x.issue,x.date,x.n].join(',')).join('\n'),'pl5-history-backup.csv','text/csv;charset=utf-8');};
-$('exportAudit').onclick=()=>download(JSON.stringify({version:'16.2.0',exportedAt:new Date().toISOString(),...readAudit()},null,2),'pl5-audit-backup.json','application/json');
+$('exportAudit').onclick=()=>download(JSON.stringify({version:'16.3.0',exportedAt:new Date().toISOString(),...readAudit()},null,2),'pl5-audit-backup.json','application/json');
 $('clear').onclick=()=>{if(confirm('清除本机开奖数据缓存？已锁定预测及验收记录保留。')){try{localStorage.removeItem(CACHE);}catch(_){}location.reload();}};
 try{const cached=JSON.parse(get(CACHE)||'[]');if(Array.isArray(cached)&&cached.length){D=E.validate(cached);applyAudit();renderAll();setBadge('本机缓存');status('已载入本机历史，正在检查更新…');if(D.length>=501)setTimeout(()=>runBacktest(),100);}}catch(_){D=[];setBadge('等待更新',true);}
 syncLive(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLive();});setInterval(()=>{if(!document.hidden)syncLive(true);},30*60*1000);
