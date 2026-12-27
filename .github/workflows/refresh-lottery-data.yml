@@ -3,6 +3,7 @@ name: Refresh lottery history mirror
 on:
   schedule:
     - cron: "17 */6 * * *"
+    - cron: "15 14,15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,7 +33,7 @@ jobs:
           header = [x.strip().lower() for x in rows[0]]
           if header[:3] != ["issue", "date", "number"]:
               raise SystemExit(f"Unexpected CSV header: {rows[0]}")
-          seen, previous = set(), ""
+          seen, previous, previous_date = set(), "", ""
           valid = []
           for line_no, row in enumerate(rows[1:], 2):
               if len(row) < 3:
@@ -41,16 +42,26 @@ jobs:
               if len(issue) != 7 or not issue.isdigit() or len(number) != 5 or not number.isdigit():
                   raise SystemExit(f"Invalid issue/number at row {line_no}")
               datetime.date.fromisoformat(date)
+              if issue[:4] != date[:4] or (previous_date and date < previous_date):
+                  raise SystemExit(f"Invalid date order or issue year at row {line_no}")
               if issue in seen or (previous and issue <= previous):
                   raise SystemExit(f"Duplicate or out-of-order issue at row {line_no}")
-              seen.add(issue); previous = issue
+              seen.add(issue); previous = issue; previous_date = date
               valid.append([issue, date, number])
           if len(valid) < 7000:
               raise SystemExit("Insufficient validated history")
           latest = valid[-1]
           out = pathlib.Path("data")
           out.mkdir(exist_ok=True)
-          with (out / "pl5_5digit.csv").open("w", newline="", encoding="utf-8") as f:
+          existing = out / "pl5_5digit.csv"
+          if existing.exists():
+              with existing.open(encoding="utf-8-sig", newline="") as f:
+                  old = list(csv.reader(f))[1:]
+              incoming = {row[0]: row for row in valid}
+              for row in old:
+                  if len(row) != 3 or incoming.get(row[0]) != row:
+                      raise SystemExit(f"Refusing rollback or historical conflict: {row[0] if row else 'empty'}")
+          with existing.open("w", newline="", encoding="utf-8") as f:
               writer = csv.writer(f, lineterminator="\\n")
               writer.writerow(["issue", "date", "number"])
               writer.writerows(valid)
@@ -76,5 +87,7 @@ jobs:
             echo "History mirror unchanged."
           else
             git commit -m "chore(data): refresh validated PL5 history"
+            git pull --rebase origin main
             git push
           fi
+
