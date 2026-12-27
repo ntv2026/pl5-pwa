@@ -148,6 +148,7 @@ if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWork
     state.pending=null;
    }
   }
+  if(state.pending && state.pending.algorithm!=='blend-100-300-500-v1' && state.pending.sourceIssue===String(last.issue||'')){state.superseded=Array.isArray(state.superseded)?state.superseded:[];state.superseded.unshift({...state.pending,supersededAt:new Date().toISOString(),reason:'算法升级，尚未开奖'});state.superseded=state.superseded.slice(0,50);state.pending=null;}
   if(!state.pending || state.pending.sourceIssue!==String(last.issue||'')){
    const forecast=create(data);
    if(forecast)state.pending=forecast;
