@@ -1,0 +1,10 @@
+{
+  "source": "https://raw.githubusercontent.com/BrookeMa/pl5-data/main/pl5_5digit.csv",
+  "source_type": "third-party public CSV mirror; not an official lottery API",
+  "checked_at_utc": "2026-12-27T07:39:34.871Z",
+  "records": 7821,
+  "first_issue": "2004001",
+  "latest_issue": "2026346",
+  "latest_date": "2026-12-26",
+  "latest_number": "25857"
+}
