@@ -36,22 +36,24 @@
   `;
   document.head.appendChild(style);
 
-  const card = document.createElement("section");
-  card.className = "card";
-  card.id = "pl5-history-card";
-  card.innerHTML = `
-    <div class="row"><h2>往期开奖</h2><span class="sub">最近50期 · 数字矩阵</span></div>
-    <div class="history-scroll" id="pl5-history-scroll">
-      <div id="pl5-history-table" class="sub">等待开奖数据载入…</div>
-    </div>
-    <div class="row" style="margin-top:9px">
-      <span class="sub" id="pl5-history-count">等待数据载入</span>
-      <button class="secondary" id="pl5-history-latest" type="button">回到最新</button>
-    </div>
-    <p class="history-hint">每行一期；万、千、百、十、个位五列对齐。上下滑动浏览50期，窄屏可左右滑动；个位黄色高亮。</p>`;
-  const recent = $("recent")?.closest(".card");
-  if (recent) recent.insertAdjacentElement("afterend", card);
-  else $("home").appendChild(card);
+  const card = $("pl5-history-card") || document.createElement("section");
+  if (!card.id) {
+    card.className = "card";
+    card.id = "pl5-history-card";
+    card.innerHTML = `
+      <div class="row"><h2>往期开奖</h2><span class="sub">最近50期 · 数字矩阵</span></div>
+      <div class="history-scroll" id="pl5-history-scroll">
+        <div id="pl5-history-table" class="sub">等待开奖数据载入…</div>
+      </div>
+      <div class="row" style="margin-top:9px">
+        <span class="sub" id="pl5-history-count">等待数据载入</span>
+        <button class="secondary" id="pl5-history-latest" type="button">回到最新</button>
+      </div>
+      <p class="history-hint">每行一期；万、千、百、十、个位五列对齐。上下滑动浏览50期，窄屏可左右滑动；个位黄色高亮。</p>`;
+    const recent = $("recent")?.closest(".card");
+    if (recent) recent.insertAdjacentElement("afterend", card);
+    else $("home").appendChild(card);
+  }
 
   const rows = () => {
     try { return typeof D !== "undefined" && Array.isArray(D) ? D : []; }
