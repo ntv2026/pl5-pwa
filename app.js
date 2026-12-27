@@ -189,7 +189,7 @@ function runBacktest(force=false){
   analysisRunning=true;$('run').disabled=true;$('backStatus').textContent='正在逐期运行全部模型与随机模拟…';const epoch=++workerEpoch;
   const fallback=()=>setTimeout(()=>{try{finishAnalysis(E.evaluate(D),epoch,key);}catch(err){if(epoch===workerEpoch){analysisRunning=false;$('run').disabled=false;$('backStatus').textContent='回测失败：'+err.message;}}},30);
   try{
-    const w=new Worker('./analysis-worker.js?v=16.3.0');worker=w;
+    const w=new Worker('./analysis-worker.js?v=16.4.0');worker=w;
     w.onmessage=e=>{w.terminate();if(worker===w)worker=null;if(epoch!==workerEpoch)return;if(e.data?.error){fallback();return;}finishAnalysis(e.data,epoch,key);};
     w.onerror=()=>{w.terminate();if(worker===w)worker=null;if(epoch===workerEpoch)fallback();};
     w.postMessage({rows:D});
@@ -226,7 +226,7 @@ function download(content,name,type){
 function exportDuoBack(){
   const rows=duoTestRows();if(!rows.length)return;const models=[...E.MODELS,{id:'random',name:'随机模拟'}];
   const csv=['issue,date,actual,model,wan7,shi7,hit_count',...rows.flatMap(r=>models.map(m=>[r.issue,r.date,r.actual,m.id,...r.results[m.id].hits.map(Number),r.results[m.id].hitCount].join(',')))].join('\\n');
-  download('\\uFEFF'+csv,'pl5-v16.3.0-duo7-backtest.csv','text/csv;charset=utf-8');
+  download('\\uFEFF'+csv,'pl5-v16.4.0-duo7-backtest.csv','text/csv;charset=utf-8');
 }
 function exportBack(){
   const rows=testRows();if(!rows.length)return;const models=[...E.MODELS,{id:'random',name:'随机模拟'}];
@@ -257,7 +257,7 @@ $('file').onchange=async e=>{
   finally {e.target.value='';}
 };
 $('export').onclick=()=>{if(D.length)download('issue,date,number\n'+D.map(x=>[x.issue,x.date,x.n].join(',')).join('\n'),'pl5-history-backup.csv','text/csv;charset=utf-8');};
-$('exportAudit').onclick=()=>download(JSON.stringify({version:'16.3.0',exportedAt:new Date().toISOString(),...readAudit()},null,2),'pl5-audit-backup.json','application/json');
+$('exportAudit').onclick=()=>download(JSON.stringify({version:'16.4.0',exportedAt:new Date().toISOString(),...readAudit()},null,2),'pl5-audit-backup.json','application/json');
 $('clear').onclick=()=>{if(confirm('清除本机开奖数据缓存？已锁定预测及验收记录保留。')){try{localStorage.removeItem(CACHE);}catch(_){}location.reload();}};
 try{const cached=JSON.parse(get(CACHE)||'[]');if(Array.isArray(cached)&&cached.length){D=E.validate(cached);applyAudit();renderAll();setBadge('本机缓存');status('已载入本机历史，正在检查更新…');if(D.length>=501)setTimeout(()=>runBacktest(),100);}}catch(_){D=[];setBadge('等待更新',true);}
 syncLive(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLive();});setInterval(()=>{if(!document.hidden)syncLive(true);},30*60*1000);
