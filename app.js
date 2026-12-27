@@ -1,4 +1,4 @@
-/* V16.3.0 mobile app; existing local data and audit keys are intentionally preserved. */
+/* V16.4.0 mobile app; existing local data and audit keys are intentionally preserved. */
 'use strict';
 const E=window.PL5,$=id=>document.getElementById(id),CACHE='pl5v13',AUDIT='pl5v15_forecast_audit',LIVE='./data/pl5_5digit.csv',META='./data/sync-meta.json';
 let D=[],audit={pending:null,history:[]},analysis=null,analysisKey='',worker=null,workerEpoch=0,analysisRunning=false,syncing=false,lastSyncAttempt=0,activePage='home',btPage=0;
@@ -38,9 +38,9 @@ function applyAudit(){
   }
   if(!audit.pending){
     const predictions=E.predictions(D),duoPredictions=E.predictions(D,'duo7');
-    if(Object.keys(predictions).length){audit.pending={sourceIssue:last.issue,sourceDate:last.date,sourceNumber:last.n,createdAt:new Date().toISOString(),modelVersion:'V16.3.0',predictions,duoPredictions};changed=true;}
+    if(Object.keys(predictions).length){audit.pending={sourceIssue:last.issue,sourceDate:last.date,sourceNumber:last.n,createdAt:new Date().toISOString(),modelVersion:'V16.4.0',predictions,duoPredictions};changed=true;}
   } else if(String(audit.pending.sourceIssue)===last.issue&&!Object.keys(validDuoPreds(audit.pending.duoPredictions)).length){
-    audit.pending={...audit.pending,duoPredictions:E.predictions(D,'duo7'),modelVersion:audit.pending.modelVersion||'V16.3.0'};changed=true;
+    audit.pending={...audit.pending,duoPredictions:E.predictions(D,'duo7'),modelVersion:audit.pending.modelVersion||'V16.4.0'};changed=true;
   }
   if(changed){audit.history=audit.history.slice(0,5000);if(!set(AUDIT,JSON.stringify(audit)))$('status').textContent='浏览器存储不可用，预测锁定记录无法持久保存。';}
 }
@@ -91,7 +91,7 @@ function renderDuo(){
   const locked=String(p?.sourceIssue)===last.issue&&E.validPicks(p?.duoPredictions?.[id],'duo7');
   const picks=locked?p.duoPredictions[id]:E.predictions(D,'duo7')[id];
   $('duoLockBadge').textContent=locked?'已锁定':'未锁定';$('duoLockBadge').classList.toggle('warn',!locked);
-  $('duoInfo').textContent=locked?'依据第 '+p.sourceIssue+' 期（'+(p.sourceDate||last.date)+'）· '+(p.modelVersion||'V16.3.0')+' 已锁定':'以下是当前参考排序，下一期开奖前会形成锁定记录。';
+  $('duoInfo').textContent=locked?'依据第 '+p.sourceIssue+' 期（'+(p.sourceDate||last.date)+'）· '+(p.modelVersion||'V16.4.0')+' 已锁定':'以下是当前参考排序，下一期开奖前会形成锁定记录。';
   if(!E.validPicks(picks,'duo7')){$('duoRecommend').innerHTML='<div class="empty">历史数据不足，暂不能计算7码。</div>';return;}
   $('duoRecommend').innerHTML=[['万位',0],['十位',1]].map(([name,i])=>'<div class="position duo-position"><div class="poshead"><span class="posname">'+name+'</span><span class="sub">7码 · '+esc(models.name)+'</span></div><div class="duo-ballrow">'+picks[i].map(d=>'<span class="ball">'+d+'</span>').join('')+'</div><div class="posfoot">排除 '+Array.from({length:10},(_,d)=>d).filter(d=>!picks[i].includes(d)).join('、')+'</div></div>').join('');
   const rows=analysis?.duoRecords?.slice(-Math.min(500,analysis.duoRecords.length));
@@ -99,7 +99,7 @@ function renderDuo(){
   else{const z=E.summarize(rows,id,'duo7');$('duoPerf').innerHTML='<b>最近 '+z.n+' 期样本外：</b>两位同时命中 '+fmt(z.rate)+'（'+z.all+'/'+z.n+'），理论基准49.00%。<div class="sub">万位 '+fmt(z.posRates[0])+' · 十位 '+fmt(z.posRates[1])+'</div><button class="linkbtn mini" id="duoBackLink">查看完整7码对照 ›</button>';}
   $('duoBackLink')?.addEventListener('click',()=>selectPage('back'));
 }
-function renderRecent(){if(D.length)$('recent').innerHTML=D.slice(-5).reverse().map(drawItem).join('');}
+function renderRecent(){if(D.length)$('recent').innerHTML=D.slice(-5).map(drawItem).join('');}
 function renderHistory(){
   if(!D.length){$('historyCount').textContent='暂无数据';$('historyOut').innerHTML='<div class="empty">没有已载入开奖数据。</div>';return;}
   const query=$('issueSearch').value.trim().replace(/\D/g,''),n=Number($('historyN').value);
