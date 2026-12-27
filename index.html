@@ -72,4 +72,32 @@ try{D=JSON.parse(localStorage.getItem('pl5v13')||'[]');renderAll();if(D.length)$
 syncLive();document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLive();});
 setInterval(()=>{if(!document.hidden)syncLive();},30*60*1000);
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script><script src="./pl5-history.js"></script></body></html>
+</script><script src="./pl5-history.js"></script><script>
+/* V15.2.1: self-contained recent-50 matrix renderer; reads the same local cache as the main app. */
+(function(){
+ const host=document.getElementById('pl5-history-table');
+ if(!host) return;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function draw(){
+  let data=[];
+  try{const v=JSON.parse(localStorage.getItem('pl5v13')||'[]');if(Array.isArray(v))data=v;}catch(e){}
+  const view=data.slice(-50).reverse();
+  if(!view.length){host.textContent='暂无本机历史数据；请先点击“同步最新开奖”载入数据。';}
+  else{
+   const rows=view.map(x=>{
+    const n=String(x.n??x.number??'').replace(/\D/g,'').padStart(5,'0').slice(-5);
+    const d=/^\d{5}$/.test(n)?n.split(''):['—','—','—','—','—'];
+    const issue=esc(x.issue||'期号待补'),date=esc(x.date||'');
+    return '<tr><td class="meta">'+issue+(date?'<br>'+date:'')+'</td>'+d.map((v,i)=>'<td class="digit '+(i===4?'last':'')+'">'+esc(v)+'</td>').join('')+'</tr>';
+   }).join('');
+   host.innerHTML='<table aria-label="最近50期排列五历史开奖"><thead><tr><th class="meta">期号 / 日期</th><th>万位</th><th>千位</th><th>百位</th><th>十位</th><th class="last">个位</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+  const count=document.getElementById('pl5-history-count');
+  if(count)count.textContent='本机历史 '+data.length.toLocaleString()+' 期 · 当前展示 '+view.length+' 期';
+ }
+ draw();
+ document.getElementById('sync')?.addEventListener('click',()=>setTimeout(draw,2500));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();});
+ setInterval(draw,5000);
+})();
+</script></body></html>
