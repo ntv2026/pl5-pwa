@@ -49,7 +49,7 @@
         <span class="sub" id="pl5-history-count">等待数据载入</span>
         <button class="secondary" id="pl5-history-latest" type="button">回到最新</button>
       </div>
-      <p class="history-hint">每行一期；万、千、百、十、个位五列对齐。上下滑动浏览50期，窄屏可左右滑动；个位黄色高亮。</p>`;
+      <p class="history-hint">按期号顺序排列，最早一期在上方，最新一期在最下方。上下滑动浏览50期，窄屏可左右滑动；个位黄色高亮。</p>`;
     const recent = $("recent")?.closest(".card");
     if (recent) recent.insertAdjacentElement("afterend", card);
     else $("home").appendChild(card);
@@ -63,7 +63,7 @@
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const render = () => {
     const data = rows();
-    const view = data.slice(-50).reverse();
+    const view = data.slice(-50);
     const host = $("pl5-history-table");
     if (!host) return;
     const body = view.map(item => {
@@ -81,7 +81,7 @@
   };
 
   $("pl5-history-latest")?.addEventListener("click", () =>
-    $("pl5-history-scroll")?.scrollTo({top:0,left:0,behavior:"smooth"}));
+    (()=>{const el=$("pl5-history-scroll");if(el)el.scrollTo({top:el.scrollHeight,left:0,behavior:"smooth"})})());
   ["sync","calc","file"].forEach(id => $(id)?.addEventListener("click", () => setTimeout(render, 1500)));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
   render();
