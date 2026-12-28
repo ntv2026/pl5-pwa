@@ -31,7 +31,7 @@ jobs:
           if len(rows) < 7001:
               raise SystemExit(f"Refusing incomplete source: only {len(rows)-1} rows")
           header = [x.strip().lower() for x in rows[0]]
-          if header[:3] != ["issue", "date", "number"]:
+          if header[:3] not in (["issue", "date", "number"], ["period", "date", "winningnumber"]):
               raise SystemExit(f"Unexpected CSV header: {rows[0]}")
           seen, previous, previous_date = set(), "", ""
           valid = []

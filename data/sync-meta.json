@@ -1,10 +1,7 @@
 {
-  "source": "https://raw.githubusercontent.com/BrookeMa/pl5-data/main/pl5_5digit.csv",
-  "source_type": "third-party public CSV mirror; not an official lottery API",
-  "checked_at_utc": "2026-12-27T14:27:08.375Z",
-  "records": 7822,
-  "first_issue": "2004001",
-  "latest_issue": "2026347",
-  "latest_date": "2026-12-27",
-  "latest_number": "75515"
+  "content": "{\n  \"source\": \"https://raw.githubusercontent.com/BrookeMa/pl5-data/main/pl5_5digit.csv\",\n  \"source_type\": \"third-party public CSV mirror; not an official lottery API\",\n  \"checked_at_utc\": \"2026-12-28T01:28:23.745939Z\",\n  \"records\": 7822,\n  \"first_issue\": \"2004001\",\n  \"latest_issue\": \"2026347\",\n  \"latest_date\": \"2026-12-27\",\n  \"latest_number\": \"75515\"\n}\n",
+  "encoding": "utf-8",
+  "sha": "86962e9ebc8ada198d7c8b7857ec297ca78bf573e3adb9b34d8fb68f9541b76d",
+  "display_url": "https://github.com/ntv2026/pl5-pwa/blob/main/data/sync-meta.json",
+  "display_title": "sync-meta.json"
 }
