@@ -62,7 +62,7 @@ jobs:
                   if len(row) != 3 or incoming.get(row[0]) != row:
                       raise SystemExit(f"Refusing rollback or historical conflict: {row[0] if row else 'empty'}")
           with existing.open("w", newline="", encoding="utf-8") as f:
-              writer = csv.writer(f, lineterminator="\\n")
+              writer = csv.writer(f, lineterminator="\n")
               writer.writerow(["issue", "date", "number"])
               writer.writerows(valid)
           meta = {
@@ -75,7 +75,7 @@ jobs:
               "latest_date": latest[1],
               "latest_number": latest[2]
           }
-          (out / "sync-meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          (out / "sync-meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(meta, ensure_ascii=False))
           PY
       - name: Commit refreshed data when changed
