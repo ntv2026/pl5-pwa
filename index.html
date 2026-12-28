@@ -19,7 +19,7 @@
 </style>
 </head>
 <body><main>
-<header><div class="row"><div><h1>排列五 · 智能选码</h1><div class="subtitle">V16.5.1 · 四位8码融合对照 · 两组7码滚动优选</div></div><span id="dataBadge" class="pill">读取数据</span></div></header>
+<header><div class="row"><div><h1>排列五 · 智能选码</h1><div class="subtitle">V16.6.0 · 四位8码融合对照 · 四组7码稳定优选</div></div><span id="dataBadge" class="pill">读取数据</span></div></header>
 <section class="card topcard">
   <div class="row"><h2>数据概览</h2><button id="sync" class="mini">检查更新</button></div>
   <div class="metrics">
@@ -54,6 +54,10 @@
       <div id="duoAuditList" class="hit-list"></div>
       <h3>千位＋百位</h3><div id="qianBaiAuditSummary" class="sub">下一期开奖后开始记录真实命中情况。</div>
       <div id="qianBaiAuditList" class="hit-list"></div>
+      <h3>万位＋千位</h3><div id="wanQianAuditSummary" class="sub">下一期开奖后开始记录真实命中情况。</div>
+      <div id="wanQianAuditList" class="hit-list"></div>
+      <h3>百位＋十位</h3><div id="baiShiAuditSummary" class="sub">下一期开奖后开始记录真实命中情况。</div>
+      <div id="baiShiAuditList" class="hit-list"></div>
     </details>
     <p class="note">锁定记录只在开奖前生成，载入下一期后验收。不会用事后数据补写未锁定的预测。本机记录可在设置中导出。</p>
   </section>
@@ -74,6 +78,22 @@
     <div id="qianBaiPerf" class="banner sub">前往回测，可查看千百7码真实表现。</div>
     <p class="note">两个位置各保留7个数字。窗口只在20至100期内选择，理论两位同时命中基准49%。</p>
   </section>
+  <section class="card" id="wanQianCard">
+    <div class="row"><h2>万位＋千位 · 各7码</h2><span id="wanQianLockBadge" class="pill">等待数据</span></div>
+    <div class="pair-rule"><b>20至100期滚动优选</b><span>万位、千位分别保留7个数字，按全周期、最近500期和最近100期综合稳定度选择窗口。</span></div>
+    <div id="wanQianInfo" class="sub">正在读取7码锁定记录…</div>
+    <div id="wanQianRecommend" class="recommend"><div class="empty">载入数据后显示万位和千位各7码。</div></div>
+    <div id="wanQianPerf" class="banner sub">前往回测，可查看万千7码真实表现。</div>
+    <p class="note">两个位置各保留7个数字。窗口只在20至100期内选择，理论两位同时命中基准49%。</p>
+  </section>
+  <section class="card" id="baiShiCard">
+    <div class="row"><h2>百位＋十位 · 各7码</h2><span id="baiShiLockBadge" class="pill">等待数据</span></div>
+    <div class="pair-rule"><b>20至100期滚动优选</b><span>百位、十位分别保留7个数字，按全周期、最近500期和最近100期综合稳定度选择窗口。</span></div>
+    <div id="baiShiInfo" class="sub">正在读取7码锁定记录…</div>
+    <div id="baiShiRecommend" class="recommend"><div class="empty">载入数据后显示百位和十位各7码。</div></div>
+    <div id="baiShiPerf" class="banner sub">前往回测，可查看百十7码真实表现。</div>
+    <p class="note">两个位置各保留7个数字。窗口只在20至100期内选择，理论两位同时命中基准49%。</p>
+  </section>
 </section>
 <section id="back" class="page">
   <section class="card">
@@ -83,7 +103,7 @@
     <div id="backOut"></div>
   </section>
   <section class="card">
-    <div class="row"><h2>两组7码真实回测</h2><span class="sub">同一验证区间</span></div>
+    <div class="row"><h2>四组7码真实回测</h2><span class="sub">同一验证区间</span></div>
     <div id="duoBackOut"><div class="loading">等待回测计算…</div></div>
   </section>
 </section>
@@ -111,7 +131,7 @@
 <footer class="foot">统计分析辅助工具 · 公平随机开奖无法保证命中或中奖。</footer>
 </main>
 <noscript><p>此应用需要JavaScript，请使用Safari或支持JavaScript的浏览器打开。</p></noscript>
-<script src="./engine.js?v=16.5.1" defer></script>
-<script src="./app.js?v=16.5.1" defer></script>
+<script src="./engine.js?v=16.6.0" defer></script>
+<script src="./app.js?v=16.6.0" defer></script>
 </body>
 </html>
