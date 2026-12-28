@@ -1,4 +1,4 @@
-/* V16.5.0 mobile app; four-position fusion plus rolling-selected pair windows. */
+/* V16.5.1 mobile app; four-position fusion plus rolling-selected pair windows. */
 'use strict';
 const E=window.PL5,$=id=>document.getElementById(id),CACHE='pl5v13',AUDIT='pl5v15_forecast_audit',LIVE='./data/pl5_5digit.csv',META='./data/sync-meta.json';
 let D=[],audit={pending:null,history:[]},analysis=null,analysisKey='',worker=null,workerEpoch=0,analysisRunning=false,syncing=false,lastSyncAttempt=0,activePage='home',btPage=0;
@@ -39,9 +39,9 @@ function applyAudit(){
   }
   if(!audit.pending){
     const predictions=E.predictions(D),wanShiPredictions=E.predictions(D,'wanShi7'),qianBaiPredictions=E.predictions(D,'qianBai7'),wanShiModel=pairChoice(D,'wanShi7'),qianBaiModel=pairChoice(D,'qianBai7');
-    if(Object.keys(predictions).length){audit.pending={sourceIssue:last.issue,sourceDate:last.date,sourceNumber:last.n,createdAt:new Date().toISOString(),modelVersion:'V16.5.0',predictions,wanShiPredictions,qianBaiPredictions,wanShiModelId:wanShiModel.id,qianBaiModelId:qianBaiModel.id};changed=true;}
-  }else if(String(audit.pending.sourceIssue)===last.issue&&(!Object.keys(validPairPreds(audit.pending.wanShiPredictions||audit.pending.duoPredictions,'wanShi7')).length||!Object.keys(validPairPreds(audit.pending.qianBaiPredictions,'qianBai7')).length||!audit.pending.wanShiModelId||!audit.pending.qianBaiModelId)){
-    audit.pending={...audit.pending,wanShiPredictions:E.predictions(D,'wanShi7'),qianBaiPredictions:E.predictions(D,'qianBai7'),wanShiModelId:pairChoice(D,'wanShi7').id,qianBaiModelId:pairChoice(D,'qianBai7').id,modelVersion:'V16.5.0'};changed=true;
+    if(Object.keys(predictions).length){audit.pending={sourceIssue:last.issue,sourceDate:last.date,sourceNumber:last.n,createdAt:new Date().toISOString(),modelVersion:'V16.5.1',predictions,wanShiPredictions,qianBaiPredictions,wanShiModelId:wanShiModel.id,qianBaiModelId:qianBaiModel.id};changed=true;}
+  }else if(String(audit.pending.sourceIssue)===last.issue&&(audit.pending.modelVersion!=='V16.5.1'||!Object.keys(validPairPreds(audit.pending.wanShiPredictions||audit.pending.duoPredictions,'wanShi7')).length||!Object.keys(validPairPreds(audit.pending.qianBaiPredictions,'qianBai7')).length||!audit.pending.wanShiModelId||!audit.pending.qianBaiModelId)){
+    audit.pending={...audit.pending,wanShiPredictions:E.predictions(D,'wanShi7'),qianBaiPredictions:E.predictions(D,'qianBai7'),wanShiModelId:pairChoice(D,'wanShi7').id,qianBaiModelId:pairChoice(D,'qianBai7').id,modelVersion:'V16.5.1'};changed=true;
   }
   if(changed){audit.history=audit.history.slice(0,5000);if(!set(AUDIT,JSON.stringify(audit)))$('status').textContent='浏览器存储不可用，预测锁定记录无法持久保存。';}
 }
@@ -209,7 +209,7 @@ function runBacktest(force=false){
   analysisRunning=true;$('run').disabled=true;$('backStatus').textContent='正在逐期运行全部模型与随机模拟…';const epoch=++workerEpoch;
   const fallback=()=>setTimeout(()=>{try{finishAnalysis(E.evaluate(D),epoch,key);}catch(err){if(epoch===workerEpoch){analysisRunning=false;$('run').disabled=false;$('backStatus').textContent='回测失败：'+err.message;}}},30);
   try{
-    const w=new Worker('./analysis-worker.js?v=16.5.0');worker=w;
+    const w=new Worker('./analysis-worker.js?v=16.5.1');worker=w;
     w.onmessage=e=>{w.terminate();if(worker===w)worker=null;if(epoch!==workerEpoch)return;if(e.data?.error){fallback();return;}finishAnalysis(e.data,epoch,key);};
     w.onerror=()=>{w.terminate();if(worker===w)worker=null;if(epoch===workerEpoch)fallback();};
     w.postMessage({rows:D});
@@ -246,13 +246,13 @@ function download(content,name,type){
 function exportDuoBack(){
   const wan=duoTestRows(),qb=qianBaiTestRows();if(!wan.length&&!qb.length)return;const pairs=[['wanShi7',wan],['qianBai7',qb]];
   const rows=pairs.flatMap(([pair,rs])=>{const choice=analysis?.pairChoices?.[pair]||pairChoice(D,pair).id;return rs.flatMap(r=>[['selected',choice,r.results[choice]],['random','random',r.results.random]].map(([model,id,v])=>[r.issue,r.date,r.actual,pair,model,id,...v.hits.map(Number),v.hitCount]));});
-  const csv=['issue,date,actual,pair,model,window,pos1_hit,pos2_hit,hit_count',...rows.map(x=>x.join(','))].join('\n');download('\uFEFF'+csv,'pl5-v16.5.0-pairs7-backtest.csv','text/csv;charset=utf-8');
+  const csv=['issue,date,actual,pair,model,window,pos1_hit,pos2_hit,hit_count',...rows.map(x=>x.join(','))].join('\n');download('\uFEFF'+csv,'pl5-v16.5.1-pairs7-backtest.csv','text/csv;charset=utf-8');
 }
 
 function exportBack(){
   const rows=testRows();if(!rows.length)return;const models=[...E.MODELS,{id:'random',name:'随机模拟'}];
   const csv=['issue,date,actual,model,wan,qian,bai,shi,hit_count',...rows.flatMap(r=>models.map(m=>[r.issue,r.date,r.actual,m.id,...r.results[m.id].hits.map(Number),r.results[m.id].hitCount].join(',')))].join('\n');
-  download('\uFEFF'+csv,'pl5-v16.5.0-backtest.csv','text/csv;charset=utf-8');
+  download('\uFEFF'+csv,'pl5-v16.5.1-backtest.csv','text/csv;charset=utf-8');
 }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>selectPage(b.dataset.page));
 $('sync').onclick=()=>syncLive(true);
@@ -277,7 +277,7 @@ $('file').onchange=async e=>{
   finally {e.target.value='';}
 };
 $('export').onclick=()=>{if(D.length)download('issue,date,number\n'+D.map(x=>[x.issue,x.date,x.n].join(',')).join('\n'),'pl5-history-backup.csv','text/csv;charset=utf-8');};
-$('exportAudit').onclick=()=>download(JSON.stringify({version:'16.5.0',exportedAt:new Date().toISOString(),...readAudit()},null,2),'pl5-audit-backup.json','application/json');
+$('exportAudit').onclick=()=>download(JSON.stringify({version:'16.5.1',exportedAt:new Date().toISOString(),...readAudit()},null,2),'pl5-audit-backup.json','application/json');
 $('clear').onclick=()=>{if(confirm('清除本机开奖数据缓存？已锁定预测及验收记录保留。')){try{localStorage.removeItem(CACHE);}catch(_){}location.reload();}};
 try{const cached=JSON.parse(get(CACHE)||'[]');if(Array.isArray(cached)&&cached.length){D=E.validate(cached);applyAudit();renderAll();setBadge('本机缓存');status('已载入本机历史，正在检查更新…');if(D.length>=501)setTimeout(()=>runBacktest(),100);}}catch(_){D=[];setBadge('等待更新',true);}
 syncLive(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLive();});setInterval(()=>{if(!document.hidden)syncLive(true);},30*60*1000);
