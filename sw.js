@@ -1,5 +1,5 @@
-const CACHE='pl5-v16-4-0';
-const CORE=['./','./index.html','./engine.js?v=16.4.0','./app.js?v=16.4.0','./analysis-worker.js?v=16.4.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='pl5-v16-4-1';
+const CORE=['./','./index.html','./engine.js?v=16.4.1','./app.js?v=16.4.1','./analysis-worker.js?v=16.4.1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pl5-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
